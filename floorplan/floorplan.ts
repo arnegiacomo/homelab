@@ -40,8 +40,8 @@ type Room = { name: string; at: Vec };
 type Plan = { walls: Wall[]; openings: Opening[]; furniture: Furniture[]; rooms: Room[] };
 
 // Where an entity sits: in a room, in metres from that room's top-left corner as this script prints it,
-// x to the right and y down, and `z` above the floor.
-type Placement = { entity: string; room: string; x: number; y: number; z?: number; icon?: string };
+// x to the right and y down, and `z` above the floor. Tapping an icon with a `menu` offers those entities too.
+type Placement = { entity: string; room: string; x: number; y: number; z?: number; icon?: string; menu?: string[] };
 
 // An upright block. `from` and `to` are drawn heights.
 type Box = { footprint: Vec[]; from: number; to: number; fill: string };
@@ -851,6 +851,7 @@ function cardView(placements: Placement[], rooms: NamedRoom[], turns: number, fr
   const elements = placements.map((placement) => ({
     entity: placement.entity,
     ...(placement.icon ? { icon: placement.icon } : {}),
+    ...(placement.menu ? { menu: placement.menu } : {}),
     ...spot(placement, drawnHeight(placement.z ?? 0)),
   }));
   const labels = rooms.map((room) => ({ name: room.name, ...spot(room.middle, 0) }));

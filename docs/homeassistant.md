@@ -25,7 +25,8 @@ The `Floorplan` dashboard (`/floor-plan`) shows the home from a corner, with an 
 - It fills the screen. On a phone held upright it starts zoomed in, so the plan is as tall as the screen and you drag sideways to see the rest.
 - Pinch, scroll or drag to zoom and pan. Double-tap to go back to the view it started in.
 - The top button on the right looks from the next corner, four in all. The one below it hides or shows the room names.
-- Tapping a light or switch toggles it. Tapping anything else opens its details.
+- Tapping a light, a switch or a toggle helper switches it. Tapping anything else opens its details.
+- An icon with a menu opens a small list instead, with a row for itself and one for each thing that belongs to it. A row works like an icon, and the dots at its end open the details, where a light has its brightness and colour. Tapping the icon again or the plan closes the list.
 - Tapping a room's name opens that area in Home Assistant's Home dashboard.
 
 It is made of three parts, all in `floorplan/`:
@@ -82,6 +83,12 @@ To add a piece of furniture, add an object to `objects` with a `category`, its `
 
 `room` is a room's name. `x` and `y` are metres from that room's top-left corner in a top-down view, x to the right and y down. `z` is the height above the floor and is optional. `icon` is the icon to show. Without one Home Assistant picks, and for a media player that can be a picture of what is playing.
 
+`menu` is optional: a list of more entities that belong to this one. With it, tapping the icon opens a list with the entity and those in `menu`:
+
+```json
+{ "entity": "light.example", "room": "Stuen", "x": 1.2, "y": 3.5, "menu": ["input_boolean.example_mode"] }
+```
+
 To put a new device on the plan, add a line for one of its entities and run `floorplan/run.sh`. Its output lists what stands in each room with its coordinates, which is the easiest way to find the spot.
 
 ### Scanning again
@@ -94,6 +101,36 @@ To put a new device on the plan, add a line for one of its entities and run `flo
 ### Areas
 
 There is one floor, and one area for each room on the plan, with the same names. The card finds a room's area by that name.
+
+## Lamp that follows the Ambilight
+
+The floor lamp next to the TV (`light.gulvlampe`, a Zigbee bulb) can take its colour from the TV's Ambilight. The toggle **Floor lamp follows Ambilight** (`input_boolean.floor_lamp_follows_ambilight`) switches this on and off. It is in the lamp's menu on the floorplan.
+
+- The lamp follows while the toggle, the Ambilight (`light.tv_ambilight`) and the lamp itself are all on.
+- It fades to the colour of the Ambilight's top right corner about four times a second, and dims with it down to a faint glow. The corner is the last pixel of the top row and the first of the right side, since the TV numbers its pixels clockwise from the bottom left.
+- When one of the three goes off, the lamp goes back to the colour and brightness it had before. Switching the lamp off pauses following, and switching it on resumes it.
+- It follows the picture's overall colour with a short lag. The TV's own Ambilight + Hue is tighter, but needs a Hue Bridge with the bulb paired to it.
+- A lamp that is switched off and on again while it follows goes back to its last Ambilight colour afterwards, since that is what it had when it came on.
+
+Its parts:
+
+| Part | Where | What it does |
+|---|---|---|
+| `rest_command.tv_ambilight_processed` | `configuration.yaml` | Reads the colour of every Ambilight pixel from the TV's API (`ambilight/processed`) |
+| `tv_api_username`, `tv_api_password` | `secrets.yaml` | The login for the TV's API. It is the one the Philips TV integration got when the TV was paired, copied from `.storage/core.config_entries` |
+| Script `Floor lamp follows Ambilight (round)` | Home Assistant UI | Reads the colours and fades the lamp, for at most 240 rounds, about a minute |
+| Automation `Floor lamp follows Ambilight` | Home Assistant UI | Remembers the lamp's state, calls the script over and over, and puts the lamp back at the end |
+| `recorder: exclude` | `configuration.yaml` | Keeps `light.gulvlampe` out of the history. While it follows it changes state four times a second |
+
+Why it is built this way:
+
+- `light.tv_ambilight` reports no colour while the TV is in a follow-video mode, so the colours come from the TV's API.
+- Nothing waits between two rounds. A round ends when the bulb has confirmed the new colour, so the bulb sets the pace.
+- A run of the script is short because Home Assistant aborts a loop after 10000 rounds, and because the trace of a run grows with every round.
+
+After a change to the command in `configuration.yaml`, the action `rest_command.reload` loads it without a restart.
+
+Saving the script or the automation stops a lamp that is following, and leaves it on its last Ambilight colour. Switch the toggle off and on to start it again.
 
 ## Monitoring
 

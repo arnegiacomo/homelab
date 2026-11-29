@@ -1,18 +1,21 @@
 // A Home Assistant dashboard card for the floorplan drawings. Pinch, scroll or drag to zoom and pan,
 // double-tap to go back to the view it started in. Tapping a room's name opens that room in Home Assistant.
+// Tapping an icon toggles a light, a switch or a toggle helper and opens the details of anything else. An icon
+// with a `menu` opens a small list instead, with a row for its own entity and one for each entity in the menu.
+// A row acts like an icon, and the dots at its end open the details, where a light has its brightness and colour.
 // One button looks from the next corner, the other hides or shows the room names. It fills the screen below
 // Home Assistant's header.
 // See docs/homeassistant.md#floorplan.
 //
 //   type: custom:floorplan-card
-//   views: one per corner, each { light, dark, aspect, elements: [{ entity, icon, left, top }], labels: [{ name, left, top }] }
+//   views: one per corner, each { light, dark, aspect, elements: [{ entity, icon, left, top, menu }], labels: [{ name, left, top }] }
 //
 // floorplan.ts writes that config. `left` and `top` place an icon or a name on the drawing in percent.
 
 const MAX_ZOOM = 8;
 const TAP_SLOP = 8;
 const DOUBLE_TAP_MS = 350;
-const TOGGLED = ["light", "switch"];
+const TOGGLED = ["light", "switch", "input_boolean"];
 // Tapping a room's name opens that area in Home Assistant's own Home dashboard.
 const areaPage = (areaId) => `/home/areas-${areaId}`;
 // Whether the room names are hidden is remembered per browser.
@@ -30,6 +33,12 @@ const STYLE = `
     font: 500 11px/14px var(--ha-font-family-body, sans-serif); letter-spacing: 0.06em; text-transform: uppercase;
     color: var(--secondary-text-color); opacity: 0.8; }
   .no-names .tag { display: none; }
+  .menu { position: absolute; left: 0; top: 0; z-index: 1; padding: 4px; border-radius: 12px;
+    background: var(--card-background-color); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+  .row { display: flex; align-items: center; white-space: nowrap; cursor: pointer;
+    font: 14px/20px var(--ha-font-family-body, sans-serif); color: var(--primary-text-color); }
+  .row span { flex: 1; }
+  .row ha-icon { padding: 8px; margin-left: 4px; color: var(--secondary-text-color); }
 `;
 
 // Home Assistant sets properties of its own on a card, `layout` among them. Everything the card keeps for itself
@@ -81,6 +90,7 @@ class FloorplanCard extends HTMLElement {
   // Builds the room names and the icons of the current corner. The drawing and the states follow in refresh().
   _showCorner() {
     this._viewport.querySelectorAll(".icon, .tag").forEach((node) => node.remove());
+    this._closeMenu();
     this._tags = (this._view.labels ?? []).map((label) => {
       const tag = document.createElement("div");
       tag.className = "tag";
@@ -122,6 +132,11 @@ class FloorplanCard extends HTMLElement {
       badge.hass = this._hass;
       badge.stateObj = this._hass.states[spot.entity];
     }
+    for (const { entity, badge, name } of this._menu?.rows ?? []) {
+      badge.hass = this._hass;
+      badge.stateObj = this._hass.states[entity];
+      name.textContent = this._hass.states[entity]?.attributes.friendly_name ?? entity;
+    }
     this._layout();
   }
 
@@ -144,6 +159,8 @@ class FloorplanCard extends HTMLElement {
     };
     for (const icon of this._icons ?? []) place(icon, "");
     for (const tag of this._tags ?? []) place(tag, "translate(-50%, -50%)");
+    // The menu hangs below its icon.
+    if (this._menu) place(this._menu, "translate(-50%, 26px)");
   }
 
   // Zooms by `factor`, keeping the point of the drawing under `at` where it is.
@@ -163,7 +180,9 @@ class FloorplanCard extends HTMLElement {
     this._viewport.setPointerCapture(event.pointerId);
     this._pointers.set(event.pointerId, this._position(event));
     // The capture takes the click away from the icon that was pressed, so a tap is worked out by hand.
-    this._pressed = event.composedPath().find((node) => node.dataset?.entity || node.dataset?.action || node.dataset?.room);
+    this._pressed = event
+      .composedPath()
+      .find((node) => node.dataset?.details || node.dataset?.entity || node.dataset?.action || node.dataset?.room);
     this._travelled = 0;
   }
 
@@ -199,8 +218,23 @@ class FloorplanCard extends HTMLElement {
       this._openRoom(this._pressed.dataset.room);
       return;
     }
+    if (this._pressed?.dataset.details) {
+      this._openDetails(this._pressed.dataset.details);
+      return;
+    }
+    const icon = this._icons.find((candidate) => candidate.node === this._pressed);
+    if (icon?.spot.menu) {
+      const open = this._menu?.spot === icon.spot;
+      this._closeMenu();
+      if (!open) this._openMenu(icon);
+      return;
+    }
     if (this._pressed) {
       this._tapEntity(this._pressed.dataset.entity);
+      return;
+    }
+    if (this._menu) {
+      this._closeMenu();
       return;
     }
     if (event.timeStamp - this._lastTap < DOUBLE_TAP_MS) this._home();
@@ -220,11 +254,45 @@ class FloorplanCard extends HTMLElement {
     window.dispatchEvent(new CustomEvent("location-changed"));
   }
 
+  // A row acts like an icon of its entity when tapped, and its dots open the details. The menu stays open,
+  // so the new state shows in it.
+  _openMenu({ spot }) {
+    const node = document.createElement("div");
+    node.className = "menu";
+    const rows = [spot.entity, ...spot.menu].map((entity) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.dataset.entity = entity;
+      const badge = document.createElement("state-badge");
+      badge.stateColor = true;
+      if (entity === spot.entity) badge.overrideIcon = spot.icon;
+      const name = document.createElement("span");
+      const dots = document.createElement("ha-icon");
+      dots.icon = "mdi:dots-vertical";
+      dots.dataset.details = entity;
+      row.append(badge, name, dots);
+      node.append(row);
+      return { entity, badge, name };
+    });
+    this._viewport.append(node);
+    this._menu = { spot, node, rows };
+    this._refresh();
+  }
+
+  _closeMenu() {
+    this._menu?.node.remove();
+    this._menu = undefined;
+  }
+
   _tapEntity(entity) {
     if (TOGGLED.includes(entity.split(".")[0])) {
       this._hass.callService("homeassistant", "toggle", { entity_id: entity });
       return;
     }
+    this._openDetails(entity);
+  }
+
+  _openDetails(entity) {
     this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: entity }, bubbles: true, composed: true }));
   }
 }
