@@ -102,6 +102,63 @@ To put a new device on the plan, add a line for one of its entities and run `flo
 
 There is one floor, and one area for each room on the plan, with the same names. The card finds a room's area by that name.
 
+## Zigbee
+
+The Zigbee network runs on ZHA, Home Assistant's built-in integration, with a Sonoff ZBDongle-E (Zigbee 3.0 USB Dongle Plus V2) as coordinator.
+
+- The dongle sits in a USB 2.0 port of the Pi. A USB 3 port gives off noise in the 2.4 GHz band that Zigbee uses.
+- The network is on channel 25.
+- ZHA and not Zigbee2MQTT: Zigbee2MQTT and its MQTT broker would be two more services to run for a handful of devices.
+
+What is on it:
+
+| Device | In Home Assistant | Role |
+|---|---|---|
+| Philips Hue Essential A60 bulb (reports as Signify `LCA016`) | `light.gulvlampe` (Floor lamp), `light.legorommet_ceiling_lamp` | Router |
+| IKEA TRÅDFRI driver 10 W with three YTBERG cabinet lights | `light.legorommet_cabinet_lights`, dimmable | Router |
+| IKEA RODRET remote | Legorommet cabinet lights remote, a battery sensor only | Sleeps |
+| Sonoff SNZB-02P temperature and humidity sensor, three | `sensor.<room>_climate_sensor_temperature`, `_humidity` and `_battery`, for `stuen`, `legorommet` and `soverommet` | Sleeps |
+
+- A device on mains power is a router: it relays for the battery devices. A bulb only relays while it has power, so a wall switch that cuts it also cuts whatever routes through it.
+- Names are English and start with the room: `Legorommet ceiling lamp`.
+- The devices' addresses are not in this repo. They are in the issue tracker.
+- The sensors' readings are in Prometheus as `hass_sensor_temperature_celsius`, `hass_sensor_humidity_percent` and `hass_sensor_battery_percent` ([monitoring](monitoring.md#home-assistant)).
+
+### Pairing a device
+
+1. Open pairing. 254 seconds is the longest it stays open:
+
+   ```sh
+   scripts/ha-ws.sh '{"type":"call_service","domain":"zha","service":"permit","service_data":{"duration":254}}'
+   ```
+
+2. Make the device look for a network:
+
+   | Device | How |
+   |---|---|
+   | Hue bulb | Switch it on. A new bulb looks for a network as soon as it has power |
+   | TRÅDFRI driver | Hold a paperclip in the hole marked RESET for about 5 seconds, with the driver plugged in |
+   | RODRET remote | Press the pairing button under the back cover 4 times quickly. A red light blinks |
+   | SNZB-02P | Hold its button for about 5 seconds until the light blinks |
+
+3. The device shows up in `{"type":"zha/devices"}`. Give it a name and an area with `config/device_registry/update`, and rename its entities with `config/entity_registry/update`.
+4. Put it on the floorplan, see [placements](#placements). A light gets `"menu": []`, so its details with brightness and colour can be reached.
+
+### The cabinet lights' remote
+
+The RODRET remote switches and dims the cabinet lights directly, through a Zigbee binding. That works while Home Assistant is down, and Home Assistant still sees the lights change.
+
+The remote is bound to a ZHA group, `Legorommet cabinet lights`, that has the driver in it, for the on/off and the level cluster. A binding straight to the driver was tried first and did nothing. It may never have reached the remote, which was asleep.
+
+To bind it again, with the remote's address and the group's id from `{"type":"zha/groups"}`:
+
+```sh
+scripts/ha-ws.sh '{"type":"zha/groups/bind","source_ieee":"<remote>","group_id":<id>,"bindings":[{"name":"OnOff","type":"out","id":6,"endpoint_id":1},{"name":"LevelControlWithMoveDirection","type":"out","id":8,"endpoint_id":1}]}'
+```
+
+- The remote sleeps and only listens for a moment after a button press. The request waits until then, so press its buttons once a second for a while after sending it.
+- The command does not say whether the remote accepted. That is in the log at debug level, for the logger `zigpy.zdo`, as `Bind_req ... completed: [<Status.SUCCESS: 0>]`. The action `logger.set_level` switches the level.
+
 ## Lamp that follows the Ambilight
 
 The floor lamp next to the TV (`light.gulvlampe`, a Zigbee bulb) can take its colour from the TV's Ambilight. The toggle **Floor lamp follows Ambilight** (`input_boolean.floor_lamp_follows_ambilight`) switches this on and off. It is in the lamp's menu on the floorplan.
