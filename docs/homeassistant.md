@@ -114,7 +114,7 @@ What is on it:
 
 | Device | In Home Assistant | Role |
 |---|---|---|
-| Philips Hue Essential A60 bulb (reports as Signify `LCA016`) | `light.gulvlampe` (Floor lamp), `light.legorommet_ceiling_lamp` | Router |
+| Philips Hue Essential A60 bulb (reports as Signify `LCA016`) | `light.gulvlampe` (Floor lamp), `light.legorommet_ceiling_lamp`, `light.gjesterommet_ceiling_lamp` | Router |
 | IKEA TRÅDFRI driver 10 W with three YTBERG cabinet lights | `light.legorommet_cabinet_lights`, dimmable | Router |
 | IKEA RODRET remote | Legorommet cabinet lights remote, a battery sensor only | Sleeps |
 | Sonoff SNZB-02P temperature and humidity sensor, three | `sensor.<room>_climate_sensor_temperature`, `_humidity` and `_battery`, for `stuen`, `legorommet` and `soverommet` | Sleeps |
