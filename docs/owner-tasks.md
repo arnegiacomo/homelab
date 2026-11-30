@@ -8,7 +8,7 @@ Everything that needs a human. The rest runs on its own.
 
 ## When it comes up
 
-- **Renovate PR:** review and merge, or close. See [updates](updates.md).
+- **Renovate PR:** an update that isn't committed on its own, or one whose CI failed. Review and merge, or close. See [updates](updates.md).
 - **Discord alert:** each alert says what to look at. Homepage, Grafana and Headlamp show the state.
 - **UptimeRobot email:** see [recovery](recovery.md#homelab-unreachable-from-the-internet).
 - **`BackupMissing`:** check that the backup disk is plugged in, and `journalctl -u homelab-backup` on `homelab`.

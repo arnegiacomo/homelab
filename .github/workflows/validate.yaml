@@ -1,6 +1,6 @@
 name: validate
 
-# Renovate branch-automerges fugleramme only after this check is green on its renovate/* branch.
+# Renovate commits an update to main only after this check is green on its renovate/* branch.
 on:
   push:
     branches: [main, "renovate/**"]

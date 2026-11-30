@@ -5,13 +5,17 @@ Renovate, the Mend GitHub app, keeps the pinned versions up to date. Its config 
 | Update | What happens |
 |---|---|
 | fugleramme | committed to `main` once CI is green, any time |
-| other minors, patches and digests | one weekly PR, branch `renovate/weekly-updates` |
-| Gateway API minors | their own weekly PR |
+| other minors, patches and digests | one weekly commit to `main` once CI is green, branch `renovate/weekly-updates` |
+| majors | one weekly commit to `main` per dependency once CI is green |
+| Gateway API minors and majors | their own weekly PR: the CRDs have to match what Traefik supports |
 | k3s minors | their own weekly PR, see [k3s](#k3s) |
-| majors | one weekly PR per dependency |
+| Postgres majors | their own weekly PR: a new major can't start on the old data directory |
+| BirdNET-Go on the kitchen Pi | its own weekly PR: it is [deployed by hand](kitchen.md#deploying) |
 
-- Weekly means Monday between 00:00 and 06:00, Europe/Oslo.
+- Weekly means Renovate picks the update up on Monday between 00:00 and 06:00, Europe/Oslo. The commit lands on `main` on Renovate's first run after CI is green, which can be hours later.
 - An update waits until its release is 3 days old. Releases without a timestamp, like those on GHCR, don't wait.
+- There is no PR for an update that is committed to `main`, unless its CI fails. Flux applies the commit within minutes, and the home digest lists it the next morning.
+- A failed upgrade fires `FluxResourceNotReady`. See [undoing an update](#undoing-an-update).
 - To merge a PR, skim the release notes, check CI and merge. Flux applies it within minutes.
 
 ## Pinning
@@ -23,7 +27,7 @@ Renovate, the Mend GitHub app, keeps the pinned versions up to date. Its config 
 ## Undoing an update
 
 1. `git revert <commit>` on `main`.
-2. In the same commit, add a `packageRules` entry to `renovate.json` with the dependency in `matchPackageNames` and `"allowedVersions": "<bad version"`, or the next weekly PR brings it back.
+2. In the same commit, add a `packageRules` entry to `renovate.json` with the dependency in `matchPackageNames` and `"allowedVersions": "<bad version"`, or the next weekly update brings it back.
 3. Run `scripts/validate.sh` and push. Flux applies the old version within minutes. Remove the rule once a fixed version is out.
 
 Charts that migrate data or CRDs on upgrade (kube-prometheus-stack, Loki) may need fixing forward instead.
