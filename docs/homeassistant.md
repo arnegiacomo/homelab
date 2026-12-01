@@ -114,7 +114,7 @@ What is on it:
 
 | Device | In Home Assistant | Role |
 |---|---|---|
-| Philips Hue Essential A60 bulb (reports as Signify `LCA016`) | `light.gulvlampe` (Floor lamp), `light.legorommet_ceiling_lamp`, `light.gjesterommet_ceiling_lamp` | Router |
+| Philips Hue Essential A60 bulb (reports as Signify `LCA016`) | `light.stuen_floor_lamp`, `light.legorommet_ceiling_lamp`, `light.gjesterommet_ceiling_lamp` | Router |
 | IKEA TRÅDFRI driver 10 W with three YTBERG cabinet lights | `light.legorommet_cabinet_lights`, dimmable | Router |
 | IKEA RODRET remote | Legorommet cabinet lights remote, a battery sensor only | Sleeps |
 | Sonoff SNZB-02P temperature and humidity sensor, three | `sensor.<room>_climate_sensor_temperature`, `_humidity` and `_battery`, for `stuen`, `legorommet` and `soverommet` | Sleeps |
@@ -161,7 +161,7 @@ scripts/ha-ws.sh '{"type":"zha/groups/bind","source_ieee":"<remote>","group_id":
 
 ## Lamp that follows the Ambilight
 
-The floor lamp next to the TV (`light.gulvlampe`, a Zigbee bulb) can take its colour from the TV's Ambilight. The toggle **Floor lamp follows Ambilight** (`input_boolean.floor_lamp_follows_ambilight`) switches this on and off. It is in the lamp's menu on the floorplan.
+The floor lamp next to the TV (`light.stuen_floor_lamp`, a Zigbee bulb) can take its colour from the TV's Ambilight. The toggle **Floor lamp follows Ambilight** (`input_boolean.floor_lamp_follows_ambilight`) switches this on and off. It is in the lamp's menu on the floorplan.
 
 - The lamp follows while the toggle, the Ambilight (`light.tv_ambilight`) and the lamp itself are all on.
 - It fades to the colour of the Ambilight's top right corner about four times a second, and dims with it down to a faint glow. The corner is the last pixel of the top row and the first of the right side, since the TV numbers its pixels clockwise from the bottom left.
@@ -177,7 +177,7 @@ Its parts:
 | `tv_api_username`, `tv_api_password` | `secrets.yaml` | The login for the TV's API. It is the one the Philips TV integration got when the TV was paired, copied from `.storage/core.config_entries` |
 | Script `Floor lamp follows Ambilight (round)` | Home Assistant UI | Reads the colours and fades the lamp, for at most 240 rounds, about a minute |
 | Automation `Floor lamp follows Ambilight` | Home Assistant UI | Remembers the lamp's state, calls the script over and over, and puts the lamp back at the end |
-| `recorder: exclude` | `configuration.yaml` | Keeps `light.gulvlampe` out of the history. While it follows it changes state four times a second |
+| `recorder: exclude` | `configuration.yaml` | Keeps `light.stuen_floor_lamp` out of the history. While it follows it changes state four times a second |
 
 Why it is built this way:
 
