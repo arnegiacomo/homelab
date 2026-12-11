@@ -82,9 +82,10 @@ Kaneo's Postgres (`apps/kaneo/postgres.yaml`) keeps its data in `<major>/docker`
    ```
 
 4. Load the dump as in step 2 of [restore Kaneo](backups.md#restore-kaneo). It starts Kaneo again.
-5. Merge the PR and resume Flux:
+5. Merge the PR. Let Flux fetch the merge before resuming, or it first applies the old major again:
 
    ```sh
+   flux --context homelab reconcile source git flux-system
    flux --context homelab resume kustomization apps
    ```
 
