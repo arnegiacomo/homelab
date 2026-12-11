@@ -26,14 +26,12 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: postgres
-          image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+          image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
           env:
             - name: POSTGRES_DB
               value: kaneo
             - name: POSTGRES_USER
               value: kaneo
-            - name: PGDATA
-              value: /var/lib/postgresql/data/pgdata
             # Only used when the database is created. To change it later, ALTER USER as well.
             - name: POSTGRES_PASSWORD
               valueFrom:
@@ -54,8 +52,9 @@ spec:
             limits:
               memory: 256Mi
           volumeMounts:
+            # The image keeps each major's data in its own directory here, like 19/docker.
             - name: data
-              mountPath: /var/lib/postgresql/data
+              mountPath: /var/lib/postgresql
       volumes:
         - name: data
           persistentVolumeClaim:

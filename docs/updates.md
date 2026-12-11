@@ -9,7 +9,7 @@ Renovate, the Mend GitHub app, keeps the pinned versions up to date. Its config 
 | majors | one weekly commit to `main` per dependency once CI is green |
 | Gateway API minors and majors | their own weekly PR: the CRDs have to match what Traefik supports |
 | k3s minors | their own weekly PR, see [k3s](#k3s) |
-| Postgres majors | their own weekly PR: a new major can't start on the old data directory |
+| Postgres majors | their own weekly PR: a new major can't start on the old data directory, see [Postgres majors](#postgres-majors) |
 | BirdNET-Go on the kitchen Pi | its own weekly PR: it is [deployed by hand](kitchen.md#deploying) |
 
 - Weekly means Renovate picks the update up on Monday between 00:00 and 06:00, Europe/Oslo. The commit lands on `main` on Renovate's first run after CI is green, which can be hours later.
@@ -51,6 +51,42 @@ Rolling back:
 - If the upgrade Job fails before k3s restarts, revert the version in `k3s-upgrade.yaml`.
 - If k3s runs but something breaks, fix forward.
 - If k3s doesn't start, install the old version on the host with `curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=<old> sh -` and revert the version in git. If that fails, [rebuild](bootstrap.md#rebuilding-from-scratch).
+
+## Postgres majors
+
+Kaneo's Postgres (`apps/kaneo/postgres.yaml`) keeps its data in `<major>/docker` on the PVC `postgres-data`. A new major refuses to start while an older major's directory is there, so the data moves with a dump and restore. Kaneo is down for a few minutes.
+
+1. Check out the PR's branch. Stop Flux from applying `apps`, and stop Kaneo:
+
+   ```sh
+   flux --context homelab suspend kustomization apps
+   kubectl --context homelab -n kaneo scale deploy/kaneo --replicas 0
+   ```
+
+2. Dump the database with the new major's `pg_dump`:
+
+   ```sh
+   kubectl --context homelab -n kaneo apply --server-side --field-manager=kustomize-controller -f apps/kaneo/backup.yaml
+   kubectl --context homelab -n kaneo create job kaneo-dump-upgrade --from=cronjob/kaneo-dump
+   kubectl --context homelab -n kaneo wait job/kaneo-dump-upgrade --for=condition=complete
+   ```
+
+3. Delete the old data and start the new major on an empty volume. From here the dump is the only copy:
+
+   ```sh
+   kubectl --context homelab -n kaneo scale deploy/postgres --replicas 0
+   kubectl --context homelab -n kaneo delete pvc postgres-data
+   kubectl --context homelab -n kaneo apply --server-side --field-manager=kustomize-controller -f apps/kaneo/postgres.yaml
+   kubectl --context homelab -n kaneo scale deploy/postgres --replicas 1
+   kubectl --context homelab -n kaneo rollout status deploy/postgres
+   ```
+
+4. Load the dump as in step 2 of [restore Kaneo](backups.md#restore-kaneo). It starts Kaneo again.
+5. Merge the PR and resume Flux:
+
+   ```sh
+   flux --context homelab resume kustomization apps
+   ```
 
 ## Elsewhere
 
