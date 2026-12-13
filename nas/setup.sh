@@ -296,6 +296,9 @@ scrub() {
 # Written by nas/setup.sh
 set -eu
 dir=/var/lib/prometheus/node-exporter
+# At full speed a scrub takes the SSDs to their 90C warning limit. The limit is per drive, and is gone after
+# an unmount.
+btrfs scrub limit -a -l 100m /srv/nas >/dev/null
 btrfs scrub start -B -q /srv/nas
 mkdir -p "$dir"
 # node-exporter only reads *.prom, so it never sees a half-written file.

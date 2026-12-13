@@ -43,7 +43,7 @@ The share is capped at 750 GB in total (`TIME_MACHINE_MAX_SIZE` in `nas/setup.sh
 |---|---|---|
 | 02:30 | `nas-snapshot` | Read-only btrfs snapshots of `archive` and `backups` in `/srv/nas/.snapshots/<subvolume>/<date>`. The last 14 are kept |
 | 03:30 | `nas-backup` | restic backs up `archive` to the backup disk. It keeps 7 daily, 4 weekly and 6 monthly snapshots, and runs `restic check` on Sundays |
-| The 1st of the month | `nas-scrub` | Reads the whole pool back and repairs a bad block from the other drive |
+| The 1st of the month | `nas-scrub` | Reads the whole pool back and repairs a bad block from the other drive. Capped at 100 MiB/s per drive, to keep the SSDs cool |
 | 05:00 | unattended-upgrades | Reboots, only when a Debian security update needs it |
 
 - Time Machine is in neither the snapshots nor the backup: it keeps its own history, and it is already a second copy of each Mac.
@@ -131,7 +131,7 @@ Hardware:
 
 - The base goes under the Pi. If neither drive shows up and `dmesg` says `1000110000.pcie: link down`, the ribbon cable isn't seated: reseat both ends.
 - Use the official 27 W supply. On a 3 A supply the Pi logged under-voltage with both SSDs busy, and it only gives the USB ports enough current for the backup disk on the 27 W one. `vcgencmd get_throttled` should print `0x0`.
-- The SSDs sit between the boards without airflow. Writing at full speed for half an hour took them to 90C, their warning limit. `NasSsdTemperatureHigh` fires at 80C.
+- The SSDs sit between the boards without airflow. Writing at full speed for half an hour took them to 90C, their warning limit. `NasSsdTemperatureHigh` fires at 80C. A scrub at full speed heats them the same way, so `nas-scrub` caps its rate. A scrub started by hand with `btrfs scrub start` is only capped if `sudo btrfs scrub limit /srv/nas` shows a limit.
 
 Software:
 
