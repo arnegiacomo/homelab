@@ -61,6 +61,7 @@ It's safe to run again. It never formats a disk and never reboots. It:
 
 - installs Samba, Avahi, restic, btrfs-progs, smartmontools and node_exporter
 - turns on the Pi's PCIe connector and turns off Wi-Fi in `config.txt`, and pins the address. Both apply at the next boot
+- turns off NVMe and PCIe power saving in `cmdline.txt`. See [both drives drop at once](#both-drives-drop-at-once). Applies at the next boot
 - caps the journal at 200 MB, and turns on Debian security updates
 - mounts the pool and creates the subvolumes, if the pool exists
 - writes the Samba config and sets the Samba password
@@ -124,6 +125,33 @@ The backup disk's USB bridge doesn't pass SMART through, so `smartctl` can't rea
    ```sh
    sudo btrfs balance start -dconvert=raid1,soft -mconvert=raid1,soft /srv/nas
    ```
+
+## Both drives drop at once
+
+Both `NasPoolDeviceErrors` alerts fire in the same minute, the pool goes read-only and `sudo dmesg` shows this for both drives:
+
+```
+nvme nvme0: controller is down; will reset: CSTS=0xffffffff, PCI_STATUS=0xffff
+nvme 0001:03:00.0: Unable to change power state from D3cold to D0, device inaccessible
+```
+
+The drives share one PCIe link, through the switch on the NVMe Base Duo, so this is the link and not a failing drive. A reboot brings both back. Start a scrub afterwards, `sudo systemctl start nas-scrub`, to check the pool.
+
+It happened twice with power saving on, both times after three to four days of uptime with the pool near idle. `nas/setup.sh` therefore sets two kernel parameters:
+
+| Parameter | What it turns off |
+|---|---|
+| `nvme_core.default_ps_max_latency_us=0` | APST, the drives' own sleep states |
+| `pcie_aspm=off` | ASPM, the sleep states of the PCIe link |
+
+Check them after a boot:
+
+```sh
+cat /sys/module/nvme_core/parameters/default_ps_max_latency_us   # 0
+sudo lspci -vv | grep -E '^[0-9a-f]{4}:|LnkCtl:'                  # ASPM Disabled on every link of 0001:
+```
+
+If the drives still drop with both set, look at the hardware: the ribbon cable, and the base's power to the M.2 slots.
 
 ## Building it from scratch
 

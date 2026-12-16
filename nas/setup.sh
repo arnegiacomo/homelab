@@ -21,6 +21,7 @@ SHARE_USER=arnegiacomo
 TIME_MACHINE_MAX_SIZE=750G
 REBOOT_TIME=05:00
 CONFIG_TXT=/boot/firmware/config.txt
+CMDLINE_TXT=/boot/firmware/cmdline.txt
 STATIC_IP=192.168.142.7/24
 GATEWAY=192.168.142.1
 # Not the Pi-hole in the cluster: the NAS has to work while the cluster is down.
@@ -129,6 +130,23 @@ config_txt() {
     return
   fi
   report changed config.txt "${added[*]}, reboot the NAS to apply"
+}
+
+# Both SSDs have dropped off the PCIe bus together while the pool was near idle, and only a reboot brought them
+# back. These turn off the drives' own sleep states (APST) and the link's (ASPM). cmdline.txt is a single line,
+# and is only read at boot.
+cmdline_txt() {
+  local param added=()
+  for param in nvme_core.default_ps_max_latency_us=0 pcie_aspm=off; do
+    if grep -qwF -- "$param" "$CMDLINE_TXT"; then continue; fi
+    sed -i "1s/\$/ $param/" "$CMDLINE_TXT"
+    added+=("$param")
+  done
+  if ((${#added[@]} == 0)); then
+    report ok cmdline.txt
+    return
+  fi
+  report changed cmdline.txt "${added[*]}, reboot the NAS to apply"
 }
 
 # Pins the LAN address on the NAS, since the router doesn't reliably apply DHCP reservations. Only the stored
@@ -379,6 +397,7 @@ main() {
 
   packages
   config_txt
+  cmdline_txt
   static_ip
   journal
   unattended_upgrades
