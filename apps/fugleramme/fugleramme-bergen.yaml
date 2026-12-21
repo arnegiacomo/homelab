@@ -30,7 +30,7 @@ spec:
     spec:
       containers:
         - name: fugleramme
-          image: ghcr.io/arnegiacomo/fugleramme:1.1.0@sha256:2f402bb1da69a575c005d32a7cc19a0934c8101bb708a15955a37ad27581cae6
+          image: ghcr.io/arnegiacomo/fugleramme:1.2.0@sha256:bf3ff1850a77f75a078e6408bcdc83fc8ff43816680cfa35bbd1d5ce4f8544f6
           env:
             - name: TZ
               value: Europe/Oslo
