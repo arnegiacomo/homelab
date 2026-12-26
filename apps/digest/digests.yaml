@@ -157,7 +157,7 @@ spec:
             # all time is fine, since the proxy only serves the day. Landscape 1440p without names, a few MB, well under
             # Discord's 10 MB.
             - name: render
-              image: ghcr.io/arnegiacomo/fugleramme:1.2.0@sha256:bf3ff1850a77f75a078e6408bcdc83fc8ff43816680cfa35bbd1d5ce4f8544f6
+              image: ghcr.io/arnegiacomo/fugleramme:1.3.0@sha256:1c9d328a5e612d8c898f9772a1375ed28c192a45ebbee92080f283793d2b0499
               command:
                 - fugleramme-frame
                 - --config
