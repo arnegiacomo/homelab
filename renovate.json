@@ -52,6 +52,11 @@
       "minimumReleaseAge": null
     },
     {
+      "description": "Renovate doesn't pass a digest update's release date to the stability-days check, so timestamp-required holds it forever. The lookup still applies the 3 days. https://github.com/renovatebot/renovate/discussions/49121",
+      "matchUpdateTypes": ["digest"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
       "description": "system-upgrade-controller: the release manifests and the image pinned in its kustomization.yaml move together.",
       "matchPackageNames": ["rancher/system-upgrade-controller"],
       "groupName": "system-upgrade-controller"
