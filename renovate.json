@@ -78,8 +78,8 @@
       "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+k3s(?<build>\\d+)$"
     },
     {
-      "description": "Every non-major update except fugleramme lands in one weekly commit.",
-      "matchPackageNames": ["!ghcr.io/arnegiacomo/fugleramme"],
+      "description": "Every non-major update except fugleramme lands in one weekly commit. Renovate, pinned for CI's config check, gets its own: a new version can reject renovate.json, and that shouldn't hold up the rest.",
+      "matchPackageNames": ["!ghcr.io/arnegiacomo/fugleramme", "!renovate"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
       "groupName": "weekly updates"
     },

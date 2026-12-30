@@ -16,7 +16,7 @@ SSH_TARGET=${SSH_TARGET:-pi@homelab.local}
 API_SERVER=${API_SERVER:-https://homelab:6443}
 LAN_API_SERVER=${LAN_API_SERVER:-https://homelab.local:6443}
 KUBE_CONFIG=$HOME/.kube/config
-FORMULAE=(fluxcd controlplaneio-fluxcd/tap/flux-operator kustomize kubeconform gitleaks)
+FORMULAE=(fluxcd controlplaneio-fluxcd/tap/flux-operator kustomize kubeconform gitleaks helm yq)
 CASKS=(1password-cli)
 DOTFILES_TOOLS=(kubectl k9s shellcheck)
 

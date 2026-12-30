@@ -13,6 +13,10 @@ env:
   KUBECONFORM_VERSION: v0.8.0
   # renovate: datasource=github-releases depName=gitleaks/gitleaks
   GITLEAKS_VERSION: v8.30.1
+  # renovate: datasource=github-releases depName=helm/helm
+  HELM_VERSION: v4.3.3
+  # renovate: datasource=npm depName=renovate
+  RENOVATE_VERSION: 45.47.1
 
 jobs:
   validate:
@@ -22,11 +26,22 @@ jobs:
         with:
           # gitleaks scans the whole history.
           fetch-depth: 0
-      - name: Install kustomize, kubeconform and gitleaks
+      - name: Install kustomize, kubeconform, gitleaks and helm
         run: |
           mkdir -p "$HOME/bin"
-          curl -sSfL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | tar -xz -C "$HOME/bin" kustomize
-          curl -sSfL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar -xz -C "$HOME/bin" kubeconform
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION#v}_linux_x64.tar.gz" | tar -xz -C "$HOME/bin" gitleaks
+          curl -sSfL --retry 3 --retry-all-errors "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" | tar -xz -C "$HOME/bin" kustomize
+          curl -sSfL --retry 3 --retry-all-errors "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar -xz -C "$HOME/bin" kubeconform
+          curl -sSfL --retry 3 --retry-all-errors "https://github.com/gitleaks/gitleaks/releases/download/${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION#v}_linux_x64.tar.gz" | tar -xz -C "$HOME/bin" gitleaks
+          curl -sSfL --retry 3 --retry-all-errors "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" | tar -xz -C "$HOME/bin" --strip-components=1 linux-amd64/helm
           echo "$HOME/bin" >> "$GITHUB_PATH"
       - run: scripts/validate.sh
+
+  renovate-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # --strict also fails on options that Renovate has replaced.
+      - run: npx --yes --package "renovate@$RENOVATE_VERSION" renovate-config-validator --strict

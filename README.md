@@ -49,7 +49,7 @@ k9s --context homelab
 flux --context homelab get all -A
 ```
 
-All the setup scripts are safe to run again. `validate.sh` needs kustomize, kubeconform, shellcheck and gitleaks. CI runs it on every push and pull request.
+All the setup scripts are safe to run again. `validate.sh` needs kustomize, kubeconform, shellcheck, gitleaks, helm, yq and jq. CI runs it on every push and pull request, and checks `renovate.json`.
 
 ## Layout
 

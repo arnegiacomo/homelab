@@ -12,7 +12,7 @@ scripts/mac-setup.sh
 It:
 
 1. Checks for kubectl, k9s and shellcheck. `/opt/homebrew/bin` has to come before `/usr/local/bin` on PATH, since OrbStack links an older kubectl there.
-2. Installs flux, flux-operator, kustomize, kubeconform, gitleaks and the 1Password CLI with brew.
+2. Installs flux, flux-operator, kustomize, kubeconform, gitleaks, helm, yq and the 1Password CLI with brew.
 3. Starts the Tailscale app.
 4. Copies the k3s kubeconfig from `homelab` over SSH into `~/.kube/config`, as two contexts. The old file is kept as `~/.kube/config.bak`.
    - `homelab`: `https://homelab:6443`, over Tailscale

@@ -6,6 +6,7 @@ Renovate, the Mend GitHub app, keeps the pinned versions up to date. Its config 
 |---|---|
 | fugleramme | committed to `main` once CI is green, any time |
 | other minors, patches and digests | one weekly commit to `main` once CI is green, branch `renovate/weekly-updates` |
+| Renovate, pinned for CI's check of `renovate.json` | its own weekly commit to `main` once CI is green. If CI fails, fix `renovate.json` in the PR and merge it |
 | majors | one weekly commit to `main` per dependency once CI is green |
 | Gateway API minors and majors | their own weekly PR: the CRDs have to match what Traefik supports |
 | k3s minors | their own weekly PR, see [k3s](#k3s) |
@@ -14,6 +15,7 @@ Renovate, the Mend GitHub app, keeps the pinned versions up to date. Its config 
 
 - Weekly means Renovate picks the update up on Monday between 00:00 and 06:00, Europe/Oslo. The commit lands on `main` on Renovate's first run after CI is green, which can be hours later.
 - An update waits until its release is 3 days old. Releases without a timestamp, like those on GHCR, don't wait.
+- CI runs `scripts/validate.sh`, which renders every Helm chart with its values, and Renovate's own check of `renovate.json`. It doesn't start anything, so an app that breaks at runtime still gets through.
 - There is no PR for an update that is committed to `main`, unless its CI fails. Flux applies the commit within minutes, and the home digest lists it the next morning.
 - A failed upgrade fires `FluxResourceNotReady`. See [undoing an update](#undoing-an-update).
 - To merge a PR, skim the release notes, check CI and merge. Flux applies it within minutes.
