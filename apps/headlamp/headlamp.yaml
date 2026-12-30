@@ -73,13 +73,8 @@ spec:
     volumeMounts:
       - name: plugins
         mountPath: /headlamp/plugins
-      # Headlamp creates its (unused) user plugins dir here on start.
-      - name: config
-        mountPath: /home/headlamp/.config
     volumes:
       - name: plugins
-        emptyDir: {}
-      - name: config
         emptyDir: {}
       - name: plugins-tmp
         emptyDir: {}
